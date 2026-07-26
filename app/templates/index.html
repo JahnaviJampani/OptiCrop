@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OptiCrop — Smart Agricultural Production Optimization Engine</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🌾</span>
+        <div class="logo-text">
+          <h1>OptiCrop</h1>
+          <p>Smart Agricultural Production Optimization Engine</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main ───────────────────────────────────────────────────────────── -->
+  <main class="main-content">
+    <div class="container">
+
+      <!-- Intro card -->
+      <section class="intro-card">
+        <span class="intro-icon">🤖</span>
+        <p>
+          Enter soil and environmental conditions to receive an
+          <strong>AI-powered crop recommendation</strong>.
+        </p>
+      </section>
+
+      <!-- ── Result panel ───────────────────────────────────────────────── -->
+      {% if prediction %}
+      <div class="result-panel">
+
+        <!-- Crop name + confidence header -->
+        <div class="result-header">
+          <div class="result-icon">&#x2705;</div>
+          <div class="result-body">
+            <p class="result-label">Recommended Crop</p>
+            <p class="result-crop">{{ prediction.crop | capitalize }}</p>
+          </div>
+          <div class="confidence-badge">
+            <span class="conf-value">{{ prediction.confidence }}%</span>
+            <span class="conf-label">confidence</span>
+          </div>
+        </div>
+
+        <!-- Confidence progress bar -->
+        <div class="conf-bar-wrap">
+          <div class="conf-bar-label">
+            <span>Model Confidence</span>
+            <span>{{ prediction.confidence }}%</span>
+          </div>
+          <div class="conf-bar-track">
+            <div class="conf-bar-fill" style="width: {{ prediction.confidence }}%;"></div>
+          </div>
+        </div>
+
+        <!-- Two-column lower section: input summary + top probabilities -->
+        <div class="result-lower">
+
+          <!-- Input summary -->
+          <div class="summary-card">
+            <h3 class="card-subtitle">&#x1F4CB; Input Summary</h3>
+            <ul class="summary-list">
+              <li><span>Nitrogen (N)</span>     <span>{{ floats.N }} mg/kg</span></li>
+              <li><span>Phosphorus (P)</span>   <span>{{ floats.P }} mg/kg</span></li>
+              <li><span>Potassium (K)</span>    <span>{{ floats.K }} mg/kg</span></li>
+              <li><span>Temperature</span>      <span>{{ floats.temperature }} &#176;C</span></li>
+              <li><span>Humidity</span>         <span>{{ floats.humidity }}%</span></li>
+              <li><span>Soil pH</span>          <span>{{ floats.ph }}</span></li>
+              <li><span>Rainfall</span>         <span>{{ floats.rainfall }} mm</span></li>
+            </ul>
+          </div>
+
+          <!-- Top-5 probabilities -->
+          <div class="proba-card">
+            <h3 class="card-subtitle">&#x1F4CA; Top Predictions</h3>
+            {% set sorted_probs = prediction.probabilities.items() | sort(attribute=1, reverse=true) %}
+            {% for crop, prob in sorted_probs %}
+              {% if loop.index <= 5 %}
+              <div class="proba-row">
+                <span class="proba-name">{{ crop | capitalize }}</span>
+                <div class="proba-track">
+                  <div class="proba-fill {% if loop.first %}proba-fill--top{% endif %}"
+                       style="width: {{ prob }}%;"></div>
+                </div>
+                <span class="proba-pct">{{ prob }}%</span>
+              </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ── Error banner ───────────────────────────────────────────────── -->
+      {% if error %}
+      <div class="error-banner">
+        <span class="error-icon">⚠️</span>
+        <p>{{ error }}</p>
+      </div>
+      {% endif %}
+
+      <!-- ── Input form ─────────────────────────────────────────────────── -->
+      <section class="form-card">
+        <h2 class="form-title">Soil &amp; Environmental Conditions</h2>
+
+        <form method="POST" action="/" novalidate>
+
+          <div class="field-grid">
+            {% for field in fields %}
+            <div class="field-group">
+              <label for="{{ field.name }}">
+                {{ field.label }}
+                <span class="unit-badge">{{ field.unit }}</span>
+              </label>
+              <input
+                type="number"
+                id="{{ field.name }}"
+                name="{{ field.name }}"
+                step="{{ field.step }}"
+                min="{{ field.min }}"
+                max="{{ field.max }}"
+                placeholder="{{ field.placeholder }}"
+                value="{{ values.get(field.name, '') }}"
+                required
+              />
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="submit-row">
+            <button type="submit" class="btn-recommend">
+              &#x1F331; Recommend Crop
+            </button>
+          </div>
+
+        </form>
+      </section>
+
+      <!-- ── Range reference ────────────────────────────────────────────── -->
+      <section class="range-card">
+        <h3>Valid Input Ranges</h3>
+        <div class="range-grid">
+          <div class="range-item"><span class="range-name">Nitrogen (N)</span><span class="range-val">0 – 140 mg/kg</span></div>
+          <div class="range-item"><span class="range-name">Phosphorus (P)</span><span class="range-val">0 – 145 mg/kg</span></div>
+          <div class="range-item"><span class="range-name">Potassium (K)</span><span class="range-val">0 – 205 mg/kg</span></div>
+          <div class="range-item"><span class="range-name">Temperature</span><span class="range-val">−50 – 70 °C</span></div>
+          <div class="range-item"><span class="range-name">Humidity</span><span class="range-val">0 – 100 %</span></div>
+          <div class="range-item"><span class="range-name">Soil pH</span><span class="range-val">0 – 14</span></div>
+          <div class="range-item"><span class="range-name">Rainfall</span><span class="range-val">≥ 0 mm</span></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ── Footer ─────────────────────────────────────────────────────────── -->
+  <footer class="site-footer">
+    <p>OptiCrop &copy; 2025 &mdash; Powered by RandomForest &amp; scikit-learn</p>
+  </footer>
+
+</body>
+</html>
